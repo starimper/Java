@@ -1,0 +1,19 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200
+  servlet:
+    context-path: /
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: true

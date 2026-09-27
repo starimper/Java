@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: time-management
+  profiles:
+    active: test
+app:
+  name: Student Management
+  max-users: 100

@@ -1,0 +1,7 @@
+server:
+  port: 8081
+
+app:
+  environment: test
+  debug: false
+  city: Moscow
