@@ -1,0 +1,98 @@
+### List courses, paged (default page=0&size=20&sort=id)
+GET http://localhost:8080/api/v1/courses
+
+### List courses, sorted and filtered
+GET http://localhost:8080/api/v1/courses?minCredits=4&page=0&size=5&sort=credits,desc
+
+### Bad sort property -> 400 (PropertyReferenceException)
+GET http://localhost:8080/api/v1/courses?sort=password
+
+### Create course -> 201 + Location (capacity 2, for the conflict demo below)
+POST http://localhost:8080/api/v1/courses
+Content-Type: application/json
+
+{
+  "code": "INFT4501",
+  "title": "Cloud Native Systems",
+  "credits": 5,
+  "capacity": 2
+}
+
+### Duplicate course code -> 409 (DUPLICATE_CODE)
+POST http://localhost:8080/api/v1/courses
+Content-Type: application/json
+
+{
+  "code": "INFT4501",
+  "title": "Cloud Native Systems (again)",
+  "credits": 5,
+  "capacity": 2
+}
+
+### Get course -> 200
+GET http://localhost:8080/api/v1/courses/1
+
+### List enrollments for a course
+GET http://localhost:8080/api/v1/courses/1/enrollments
+
+### Enroll student -> 201 + Location
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 101,
+  "courseId": 1
+}
+
+### Get enrollment -> 200
+GET http://localhost:8080/api/v1/enrollments/1
+
+### Cancel enrollment -> 204 (releases the seat)
+DELETE http://localhost:8080/api/v1/enrollments/1
+
+### Re-enroll via status update -> 200 (reserves a seat again)
+PATCH http://localhost:8080/api/v1/enrollments/1
+Content-Type: application/json
+
+{
+  "status": "ENROLLED"
+}
+
+### --- Error cases ---
+
+### Empty body -> 400
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{}
+
+### Wrong type for id -> 400
+GET http://localhost:8080/api/v1/courses/abc
+
+### Negative id -> 400
+GET http://localhost:8080/api/v1/courses/-5
+
+### Non-existent course -> 404
+GET http://localhost:8080/api/v1/courses/9999
+
+### Duplicate enrollment -> 409, reason ALREADY_ENROLLED
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 101,
+  "courseId": 1
+}
+
+### Course full -> 409, reason COURSE_FULL
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 103,
+  "courseId": 1
+}
+
+### Wrong Accept header -> 406
+GET http://localhost:8080/api/v1/courses/1
+Accept: application/xml

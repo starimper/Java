@@ -1,0 +1,176 @@
+### Course Enrollment API: every endpoint, success and error cases.
+### 1. List courses: default page 0, size 20, sorted by id -> 200, 8 courses inside "content"
+GET http://localhost:8080/api/v1/courses
+
+### 2. Paged + sorted + filtered -> 200, 7 courses have >= 4 credits: page.totalElements 7, page.totalPages 3
+GET http://localhost:8080/api/v1/courses?minCredits=4&page=0&size=3&sort=credits,desc
+
+### 3. Page size is capped -> 200, page.size is 100, not 1000
+GET http://localhost:8080/api/v1/courses?size=1000
+
+### 4. Sort by a property that does not exist -> 400 (PropertyReferenceException)
+GET http://localhost:8080/api/v1/courses?sort=password
+
+### 5. One course -> 200, enrolledCount 2 of capacity 25
+GET http://localhost:8080/api/v1/courses/1
+
+### 6. Active enrollments of course 1 -> 200, ids 1 and 2 (3 is cancelled and not listed)
+GET http://localhost:8080/api/v1/courses/1/enrollments
+
+### ------------------------------------------------------------------ writing
+
+### 7. Create a course -> 201 + Location header
+POST http://localhost:8080/api/v1/courses
+Content-Type: application/json
+
+{
+  "code": "INFT4999",
+  "title": "Capstone Project",
+  "credits": 6,
+  "capacity": 20
+}
+
+### 8. Enroll a student -> 201 + Location, course 1 now has enrolledCount 3
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 2001,
+  "courseId": 1
+}
+
+### 9. Get an enrollment -> 200
+GET http://localhost:8080/api/v1/enrollments/1
+
+### 10. Cancel enrollment 1 -> 204, the seat is released (course 1 back to enrolledCount 2)
+DELETE http://localhost:8080/api/v1/enrollments/1
+
+### 10b. Cancel an already-cancelled enrollment (seed enrollment 3) -> 409, reason ALREADY_CANCELLED
+DELETE http://localhost:8080/api/v1/enrollments/3
+
+### 11. Re-enroll the same enrollment via a status change -> 200, takes the seat again
+PATCH http://localhost:8080/api/v1/enrollments/1
+Content-Type: application/json
+
+{
+  "status": "ENROLLED"
+}
+
+### ------------------------------------------------------------------ errors
+
+### 12. Empty body -> 400, "errors" lists studentId and courseId
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{}
+
+### 13. Unknown JSON field -> 400 (fail-on-unknown-properties blocks over-posting)
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 2002,
+  "courseId": 1,
+  "status": "CANCELLED"
+}
+
+### 14. PATCH with an empty body -> 400, same error shape as every other 400
+# This method has @Positive on the id AND @Valid on the body, so it goes through
+# HandlerMethodValidationException instead of MethodArgumentNotValidException.
+PATCH http://localhost:8080/api/v1/enrollments/1
+Content-Type: application/json
+
+{}
+
+### 15. Wrong type for an id -> 400
+GET http://localhost:8080/api/v1/courses/abc
+
+### 16. Non-positive id -> 400 (@Positive on the path variable)
+GET http://localhost:8080/api/v1/courses/-5
+
+### 17. Course that does not exist -> 404
+GET http://localhost:8080/api/v1/courses/9999
+
+### 18. Enroll into a course that does not exist -> 404
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 2001,
+  "courseId": 9999
+}
+
+### 19. Duplicate enrollment -> 409, reason ALREADY_ENROLLED, conflictingEnrollmentId 2
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 1002,
+  "courseId": 1
+}
+
+### 20. Course is full -> 409, reason COURSE_FULL (course 7 has 2 seats and 2 students)
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 3001,
+  "courseId": 7
+}
+
+### 21. Duplicate course code -> 409, reason DUPLICATE_CODE
+POST http://localhost:8080/api/v1/courses
+Content-Type: application/json
+
+{
+  "code": "INFT3132",
+  "title": "Same code again",
+  "credits": 5,
+  "capacity": 10
+}
+
+### 22a. Student 1003 has a CANCELLED enrollment (id 3) in course 1. Enroll them again -> 201
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 1003,
+  "courseId": 1
+}
+
+### 22b. Now bring the old cancelled enrollment 3 back -> 409, reason ALREADY_ENROLLED
+# Student 1003 already holds an active enrollment in course 1 (created just above).
+PATCH http://localhost:8080/api/v1/enrollments/3
+Content-Type: application/json
+
+{
+  "status": "ENROLLED"
+}
+
+### 23. Wrong Accept header -> 406
+GET http://localhost:8080/api/v1/courses/1
+Accept: application/xml
+
+### 24. Wrong Content-Type -> 415
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: text/plain
+
+studentId=1&courseId=1
+
+### P5-1. Cache demo: call twice, the log shows one SELECT and two "CourseService.findById(..) ok" lines
+GET http://localhost:8080/api/v1/courses/1
+
+### P5-2. Same course again (served from the cache: no SQL in the log)
+GET http://localhost:8080/api/v1/courses/1
+
+### P5-3. Write that changes enrolledCount -> evicts the cached course
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "studentId": 77,
+  "courseId": 1
+}
+
+### P5-4. Read again: SQL runs once more and enrolledCount is one higher
+GET http://localhost:8080/api/v1/courses/1

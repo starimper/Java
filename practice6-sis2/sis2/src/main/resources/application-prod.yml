@@ -1,0 +1,6 @@
+# Swagger UI and the raw spec are for development; do not expose them in production (or protect them).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

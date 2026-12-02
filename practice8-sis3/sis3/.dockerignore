@@ -1,0 +1,13 @@
+.git
+target/
+.idea/
+*.iml
+.vscode/
+.env
+compose.override.yaml
+keys/
+*.pem
+*.log
+*.md
+http/
+tools/

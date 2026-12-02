@@ -1,0 +1,92 @@
+spring:
+  profiles:
+    active: '@spring.profiles.active@'   # filled in by the Maven profile (dev/test) at build time
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false        # lazy loads must happen in the service layer, not in Jackson
+    hibernate:
+      ddl-auto: validate       # Flyway owns the schema; Hibernate only checks the entities match it
+    properties:
+      hibernate:
+        format_sql: true
+  # Flyway needs no settings: Boot runs every db/migration/V*__*.sql in version order at startup,
+  # before Hibernate starts, using the DataSource configured per profile.
+  data:
+    web:
+      pageable:
+        max-page-size: 100     # ?size=1000 is clamped to 100, not rejected
+  # Kafka (SIS 3). Start a broker first: see README, "Kafka locally".
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all                        # default since Kafka 3.0, stated explicitly
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false      # do not leak our Java class name into the message
+        # send() blocks while the broker is unknown (default 60 s). It runs on the outbox relay thread, not on an HTTP
+        # thread; with Kafka down each relay run waits at most 2 s, then the rows stay in outbox_event for the next run.
+        max.block.ms: 2000
+    consumer:
+      group-id: enrollment-notification
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        # a bad record becomes an error handled by the DLT recoverer, not an endless crash loop
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: spring.sis1.enrollment.domain.StudentEnrolled
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: spring.sis1.enrollment.domain
+
+# Transactional outbox (SIS 3): the relay sends unpublished rows of outbox_event to Kafka.
+outbox:
+  relay:
+    enabled: true
+    poll-interval-ms: 1000      # pause between two runs
+    batch-size: 50              # rows per run
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  # Each endpoint lists only the errors it really returns (@ApiResponse), instead of springdoc
+  # copying every @ExceptionHandler of the advice onto every operation.
+  override-with-generic-response: false
+
+# Outbound call to the external schedule service (Practice 6). Timeouts come from here, not from code.
+schedule:
+  base-url: http://localhost:9090
+  connect-timeout: 500ms
+  read-timeout: 1000ms
+
+# Retry and circuit breaker around the schedule call (SIS 3). Order of the aspects: Retry( CircuitBreaker( call ) ).
+resilience4j:
+  retry:
+    instances:
+      schedule:
+        max-attempts: 2                # one retry: a GET is idempotent, and every attempt can cost a full read timeout
+        wait-duration: 200ms
+        retry-exceptions:
+          - spring.sis1.schedule.domain.ScheduleUnavailableException
+        ignore-exceptions:             # 4xx: our request is wrong, a retry cannot help
+          - spring.sis1.schedule.domain.ScheduleRejectedException
+        # CallNotPermittedException (breaker open) is not listed, so it is never retried
+  circuitbreaker:
+    instances:
+      schedule:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 800ms
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - spring.sis1.schedule.domain.ScheduleUnavailableException
+        ignore-exceptions:             # a 4xx says nothing about the health of the remote service
+          - spring.sis1.schedule.domain.ScheduleRejectedException

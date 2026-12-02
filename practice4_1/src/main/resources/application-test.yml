@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sis1_test
+    username: sis1
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: sis1-test-pool
+      maximum-pool-size: 5
+      minimum-idle: 5
+      connection-timeout: 3000
+
+logging:
+  level:
+    org.springframework.web: INFO
+    org.hibernate.SQL: INFO

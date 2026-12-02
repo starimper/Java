@@ -1,0 +1,19 @@
+spring:
+  profiles:
+    active: '@spring.profiles.active@'
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100

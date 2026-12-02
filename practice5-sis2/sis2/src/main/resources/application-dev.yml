@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/spring
+    username: postgres
+    password: ${DB_PASSWORD}          # set this env var, never commit a password
+    hikari:
+      pool-name: sis1-dev-pool
+      maximum-pool-size: 10
+      minimum-idle: 10
+      connection-timeout: 3000
+      max-lifetime: 1800000
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    # org.hibernate.orm.jdbc.bind: TRACE   # uncomment only locally — logs bound parameter VALUES

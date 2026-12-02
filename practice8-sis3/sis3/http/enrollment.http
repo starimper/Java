@@ -1,0 +1,240 @@
+###
+###
+###
+###
+###
+###
+###
+###
+
+###
+###
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "student", "password": "student123"}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "admin", "password": "admin123"}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+###
+
+###
+GET http://localhost:8080/api/v1/courses
+
+###
+GET http://localhost:8080/api/v1/courses?minCredits=4&page=0&size=3&sort=credits,desc
+
+###
+GET http://localhost:8080/api/v1/courses?size=1000
+
+###
+GET http://localhost:8080/api/v1/courses?sort=password
+
+###
+GET http://localhost:8080/api/v1/courses/1
+
+###
+GET http://localhost:8080/api/v1/courses/1/enrollments
+Authorization: Bearer {{studentToken}}
+
+###
+
+###
+POST http://localhost:8080/api/v1/courses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "INFT4999",
+  "title": "Capstone Project",
+  "credits": 6,
+  "capacity": 20
+}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 2001,
+  "courseId": 1
+}
+
+###
+GET http://localhost:8080/api/v1/enrollments/1
+Authorization: Bearer {{studentToken}}
+
+###
+DELETE http://localhost:8080/api/v1/enrollments/1
+Authorization: Bearer {{studentToken}}
+
+###
+DELETE http://localhost:8080/api/v1/enrollments/3
+Authorization: Bearer {{studentToken}}
+
+###
+PATCH http://localhost:8080/api/v1/enrollments/1
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "status": "ENROLLED"
+}
+
+###
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 2002,
+  "courseId": 1,
+  "status": "CANCELLED"
+}
+
+###
+PATCH http://localhost:8080/api/v1/enrollments/1
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{}
+
+###
+GET http://localhost:8080/api/v1/courses/abc
+Authorization: Bearer {{studentToken}}
+
+###
+GET http://localhost:8080/api/v1/courses/-5
+Authorization: Bearer {{studentToken}}
+
+###
+GET http://localhost:8080/api/v1/courses/9999
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 2001,
+  "courseId": 9999
+}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 1002,
+  "courseId": 1
+}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 3001,
+  "courseId": 7
+}
+
+###
+POST http://localhost:8080/api/v1/courses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "INFT3132",
+  "title": "Same code again",
+  "credits": 5,
+  "capacity": 10
+}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 1003,
+  "courseId": 1
+}
+
+###
+PATCH http://localhost:8080/api/v1/enrollments/3
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "status": "ENROLLED"
+}
+
+###
+GET http://localhost:8080/api/v1/courses/1
+Accept: application/xml
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: text/plain
+
+studentId=1&courseId=1
+
+###
+GET http://localhost:8080/api/v1/courses/1
+
+###
+GET http://localhost:8080/api/v1/courses/1
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "studentId": 77,
+  "courseId": 1
+}
+
+###
+GET http://localhost:8080/api/v1/courses/1
+
+###
+
+###
+GET http://localhost:8080/v3/api-docs
+Authorization: Bearer {{studentToken}}
+
+###
+GET http://localhost:8080/api/v1/courses/1/schedule
+
+###
+GET http://localhost:8080/api/v1/courses/1/schedule
+
+###
+GET http://localhost:8080/api/v1/courses/1/schedule
+
+###
+GET http://localhost:8080/api/v1/courses/999/schedule

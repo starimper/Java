@@ -1,0 +1,100 @@
+###
+###
+
+###
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "student", "password": "student123"}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "admin", "password": "admin123"}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "student", "password": "wrong"}
+
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "nobody", "password": "whatever"}
+
+###
+
+###
+GET http://localhost:8080/api/v1/courses
+
+###
+POST http://localhost:8080/api/v1/courses
+Content-Type: application/json
+
+{"code": "INFT7777", "title": "Security Demo", "credits": 3, "capacity": 20}
+
+###
+POST http://localhost:8080/api/v1/courses
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{"code": "INFT7777", "title": "Security Demo", "credits": 3, "capacity": 20}
+
+###
+POST http://localhost:8080/api/v1/courses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"code": "INFT7777", "title": "Security Demo", "credits": 3, "capacity": 20}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Content-Type: application/json
+
+{"studentId": 5001, "courseId": 1}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"studentId": 5001, "courseId": 1}
+
+###
+POST http://localhost:8080/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{"studentId": 5001, "courseId": 1}
+
+> {% client.global.set("newEnrollmentId", response.body.id); %}
+
+###
+DELETE http://localhost:8080/api/v1/enrollments/{{newEnrollmentId}}
+
+###
+DELETE http://localhost:8080/api/v1/enrollments/{{newEnrollmentId}}
+Authorization: Bearer {{studentToken}}
+
+###
+
+###
+GET http://localhost:8080/api/v1/students/5001/notifications
+Authorization: Bearer not.a.jwt
+
+###
+GET http://localhost:8080/api/v1/students/5001/notifications
+Authorization: Token {{studentToken}}
+
+###
+GET http://localhost:8080/api/v1/students/5001/notifications
+Authorization: Bearer {{studentToken}}

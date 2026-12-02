@@ -1,0 +1,21 @@
+spring:
+  profiles:
+    active: '@spring.profiles.active@'   # filled in by the Maven profile (dev/test) at build time
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false        # lazy loads must happen in the service layer, not in Jackson
+    hibernate:
+      ddl-auto: validate       # Flyway owns the schema; Hibernate only checks the entities match it
+    properties:
+      hibernate:
+        format_sql: true
+  # Flyway needs no settings: Boot runs every db/migration/V*__*.sql in version order at startup,
+  # before Hibernate starts, using the DataSource configured per profile.
+  data:
+    web:
+      pageable:
+        max-page-size: 100     # ?size=1000 is clamped to 100, not rejected

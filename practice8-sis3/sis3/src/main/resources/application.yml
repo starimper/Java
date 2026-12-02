@@ -1,0 +1,80 @@
+spring:
+  profiles:
+    active: '@spring.profiles.active@'
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  kafka:
+    bootstrap-servers: localhost:29092
+    producer:
+      acks: all
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+        max.block.ms: 2000
+    consumer:
+      group-id: enrollment-notification
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: spring.sis3.enrollment.domain.StudentEnrolled
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: spring.sis3.enrollment.domain
+
+outbox:
+  relay:
+    enabled: true
+    poll-interval-ms: 1000
+    batch-size: 50
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  override-with-generic-response: false
+
+schedule:
+  base-url: http://localhost:9090
+  connect-timeout: 500ms
+  read-timeout: 1000ms
+
+resilience4j:
+  retry:
+    instances:
+      schedule:
+        max-attempts: 2
+        wait-duration: 200ms
+        retry-exceptions:
+          - spring.sis3.schedule.domain.ScheduleUnavailableException
+        ignore-exceptions:
+          - spring.sis3.schedule.domain.ScheduleRejectedException
+  circuitbreaker:
+    instances:
+      schedule:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 800ms
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - spring.sis3.schedule.domain.ScheduleUnavailableException
+        ignore-exceptions:
+          - spring.sis3.schedule.domain.ScheduleRejectedException

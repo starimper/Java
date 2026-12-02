@@ -1,0 +1,34 @@
+spring:
+  profiles:
+    active: '@spring.profiles.active@'
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: always
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+        default-page-size: 20
+
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200

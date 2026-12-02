@@ -1,0 +1,9 @@
+# Local Kafka for SIS 3 (a single KRaft broker, no ZooKeeper). PostgreSQL is not included: the app uses your own.
+#   docker compose up -d kafka
+#   docker compose down            (stop; the data is gone with the container)
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
